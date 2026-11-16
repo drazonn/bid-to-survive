@@ -1,0 +1,152 @@
+import random
+
+
+class Esya:
+    def __init__(self, ad, puan, korur):
+        self.ad = ad
+        self.puan = puan
+        self.korur = korur
+
+
+class Oyuncu:
+    def __init__(self, ad):
+        self.ad = ad
+        self.bakiye = 10
+        self.can = 3
+        self.puan = 0
+        self.envanter = []
+
+    def satin_al(self, esya, fiyat):
+        self.bakiye -= fiyat
+        self.envanter.append(esya)
+
+    def korunuyor_mu(self, tehlike):
+        for e in self.envanter:
+            if e.korur == tehlike:
+                return True
+        return False
+
+    def puan_hesapla(self):
+        # gecelerden gelen puan + esyalar + kalan para
+        toplam = self.puan + self.bakiye
+        for e in self.envanter:
+            toplam += e.puan
+        return toplam
+
+
+esyalar = [
+    Esya("Çadır", 3, "yağmur"),
+    Esya("Çakmak", 2, "soğuk"),
+    Esya("Olta", 3, "açlık"),
+    Esya("İlk yardım çantası", 4, "yaralanma"),
+    Esya("Battaniye", 2, "soğuk"),
+    Esya("Ütü", -1, "hiçbir şey"),   # tuzak esya, alan puan kaybeder
+]
+
+tehlikeler = ["yağmur", "soğuk", "açlık", "yaralanma"]
+
+
+def acik_artirma(esya, oyuncular, sira):
+    print(f"\nGelen eşya: {esya.ad}  (korur: {esya.korur}, puan: {esya.puan})")
+    son_teklif = 0
+    son_veren = None
+    pas = 0
+
+    while True:
+        o = oyuncular[sira]
+        print(f"{o.ad} (bakiye {o.bakiye} TL) | son teklif: {son_teklif}")
+        cevap = input("Teklif ver ya da 'p' ile pas geç: ").strip()
+
+        if cevap == "p":
+            if son_veren is not None:
+                son_veren.satin_al(esya, son_teklif)
+                print(f"{esya.ad} -> {son_veren.ad} aldı, {son_teklif} TL ödedi.")
+                return
+            pas += 1
+            if pas == 2:
+                print("Kimse almadı.")
+                return
+        elif not cevap.isdigit():
+            print("Sayı ya da 'p' yazmalısın!")
+            continue
+        else:
+            teklif = int(cevap)
+            if teklif <= son_teklif:
+                print("Son tekliften yüksek olmalı!")
+                continue
+            if teklif > o.bakiye:
+                print("O kadar paran yok!")
+                continue
+            son_teklif = teklif
+            son_veren = o
+
+        sira = 1 - sira   # sira diger oyuncuya gecer
+
+
+# ---------- oyun basliyor ----------
+oyuncular = [
+    Oyuncu(input("1. oyuncunun adı: ")),
+    Oyuncu(input("2. oyuncunun adı: ")),
+]
+
+# geceleri bastan belirleyip gosteriyoruz ki ona gore esya alsinlar
+geceler = []
+for i in range(4):
+    geceler.append(random.choice(tehlikeler))
+
+print("\n=== ADADA SENİ BEKLEYEN TEHLİKELER ===")
+for i in range(4):
+    print(f"{i + 1}. gece: {geceler[i]}")
+
+print("\n=== AÇIK ARTIRMA BAŞLIYOR ===")
+random.shuffle(esyalar)
+for tur in range(len(esyalar)):
+    # her esyada baslayan oyuncu degissin diye tur % 2
+    acik_artirma(esyalar[tur], oyuncular, tur % 2)
+
+print("\n=== ADADA 4 GECE ===")
+for gece in range(4):
+    olay = geceler[gece]
+    input("\nGeceye geçmek için Enter'a bas...")
+    print(f"{gece + 1}. gece: {olay}!")
+
+    for o in oyuncular:
+        if o.can == 0:
+            continue   # elenmis oyuncu
+        if o.korunuyor_mu(olay):
+            o.puan += 1
+            print(f"{o.ad} kurtuldu! (+1 puan)")
+        else:
+            o.can -= 1
+            print(f"{o.ad} 1 can kaybetti! Kalan can: {o.can}")
+
+print("\n=== SONUÇ ===")
+
+# alinabilecek en yuksek puan: 4 gece + 10 TL + pozitif esyalar
+max_puan = 4 + 10
+for e in esyalar:
+    if e.puan > 0:
+        max_puan += e.puan
+
+for o in oyuncular:
+    o.puan = o.puan_hesapla()
+    yuzluk = round(o.puan / max_puan * 100)
+    if yuzluk < 0:
+        yuzluk = 0
+    print(f"{o.ad} - can: {o.can} | puan: {o.puan} | 100 üzerinden: {yuzluk}")
+
+o1 = oyuncular[0]
+o2 = oyuncular[1]
+
+if o1.can == 0 and o2.can == 0:
+    print("İkiniz de elendiniz, berabere!")
+elif o1.can == 0:
+    print(o2.ad, "kazandı!")
+elif o2.can == 0:
+    print(o1.ad, "kazandı!")
+elif o1.puan > o2.puan:
+    print(o1.ad, "kazandı!")
+elif o2.puan > o1.puan:
+    print(o2.ad, "kazandı!")
+else:
+    print("Berabere!")
