@@ -13,7 +13,7 @@ class Oyuncu:
         self.ad = ad
         self.bakiye = 10
         self.can = 3
-        self.puan = 0
+        self.puan = 100
         self.envanter = []
 
     def satin_al(self, esya, fiyat):
@@ -26,8 +26,11 @@ class Oyuncu:
                 return True
         return False
 
+    def elendi_mi(self):
+        return self.can == 0 or self.puan <= 0
+
     def puan_hesapla(self):
-        # gecelerden gelen puan + esyalar + kalan para
+        # geceler sonundaki puan + esyalar + kalan para
         toplam = self.puan + self.bakiye
         for e in self.envanter:
             toplam += e.puan
@@ -55,7 +58,7 @@ def acik_artirma(esya, oyuncular, sira):
     while True:
         o = oyuncular[sira]
         print(f"{o.ad} (bakiye {o.bakiye} TL) | son teklif: {son_teklif}")
-        cevap = input("Teklif ver ya da 'p' ile pas geç: ").strip()
+        cevap = input("Teklif ver ya da 'p' ile pas geç: ").strip().lower()
 
         if cevap == "p":
             if son_veren is not None:
@@ -66,7 +69,7 @@ def acik_artirma(esya, oyuncular, sira):
             if pas == 2:
                 print("Kimse almadı.")
                 return
-        elif not cevap.isdigit():
+        elif not cevap.isdecimal():
             print("Sayı ya da 'p' yazmalısın!")
             continue
         else:
@@ -111,42 +114,33 @@ for gece in range(4):
     print(f"{gece + 1}. gece: {olay}!")
 
     for o in oyuncular:
-        if o.can == 0:
+        if o.elendi_mi():
             continue   # elenmis oyuncu
         if o.korunuyor_mu(olay):
-            o.puan += 1
-            print(f"{o.ad} kurtuldu! (+1 puan)")
+            o.puan += 10
+            print(f"{o.ad} kurtuldu! (+10 puan)")
         else:
             o.can -= 1
-            print(f"{o.ad} 1 can kaybetti! Kalan can: {o.can}")
+            o.puan -= 20
+            print(f"{o.ad} 1 can ve 20 puan kaybetti! Kalan can: {o.can}, puan: {o.puan}")
 
 print("\n=== SONUÇ ===")
 
-# alinabilecek en yuksek puan: 4 gece + 10 TL + pozitif esyalar
-max_puan = 4 + 10
-for e in esyalar:
-    if e.puan > 0:
-        max_puan += e.puan
-
 for o in oyuncular:
-    o.puan = o.puan_hesapla()
-    yuzluk = round(o.puan / max_puan * 100)
-    if yuzluk < 0:
-        yuzluk = 0
-    print(f"{o.ad} - can: {o.can} | puan: {o.puan} | 100 üzerinden: {yuzluk}")
+    print(f"{o.ad} - can: {o.can} | puan: {o.puan_hesapla()}")
 
 o1 = oyuncular[0]
 o2 = oyuncular[1]
 
-if o1.can == 0 and o2.can == 0:
+if o1.elendi_mi() and o2.elendi_mi():
     print("İkiniz de elendiniz, berabere!")
-elif o1.can == 0:
+elif o1.elendi_mi():
     print(o2.ad, "kazandı!")
-elif o2.can == 0:
+elif o2.elendi_mi():
     print(o1.ad, "kazandı!")
-elif o1.puan > o2.puan:
+elif o1.puan_hesapla() > o2.puan_hesapla():
     print(o1.ad, "kazandı!")
-elif o2.puan > o1.puan:
+elif o2.puan_hesapla() > o1.puan_hesapla():
     print(o2.ad, "kazandı!")
 else:
     print("Berabere!")
